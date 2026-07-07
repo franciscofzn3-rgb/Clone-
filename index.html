@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Stumble Run 3D - Edição Mapas e Dificuldades</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            overflow: hidden;
+            background-color: #0c102b;
+        }
+        .font-bungee {
+            font-family: 'Bungee', sans-serif;
+        }
+        .neon-border { box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+        .neon-border-gold { box-shadow: 0 0 20px rgba(245, 158, 11, 0.7); }
+        ::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="relative w-screen h-screen">
+
+    <div id="game-container" class="absolute inset-0 w-full h-full z-0"></div>
+
+    <!-- UI - PAINEL DE MENU INICIAL -->
+    <div id="menu-screen" class="absolute inset-0 flex flex-col items-center justify-between p-4 z-10 bg-gradient-to-b from-[#131947]/80 via-[#0b0e2d]/60 to-[#040514]/90 backdrop-blur-xs overflow-y-auto">
+        <div class="text-center mt-6 animate-bounce">
+            <h1 class="text-4xl md:text-6xl font-bungee text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-pink-500 to-blue-500 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] tracking-wider">
+                STUMBLE RUN
+            </h1>
+            <p class="text-blue-300 font-bold uppercase tracking-widest text-xs mt-1">Multi-Mapas & Dificuldades</p>
+        </div>
+
+        <div class="w-full max-w-sm flex flex-col gap-4 my-auto">
+            <!-- SELETOR DE SKIN -->
+            <div class="bg-slate-900/90 rounded-2xl p-4 border border-blue-500/30 neon-border flex flex-col items-center gap-2">
+                <span class="text-yellow-400 font-bold text-xs uppercase tracking-wider">Skin</span>
+                <div class="flex items-center gap-4 justify-center">
+                    <button id="prev-skin-btn" class="bg-blue-600 hover:bg-blue-700 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold active:scale-95 transition">
+                        <i class="fa-solid fa-chevron-left text-sm"></i>
+                    </button>
+                    <div id="skin-preview-box" class="w-16 h-16 rounded-full border-2 border-yellow-400 flex items-center justify-center bg-slate-800 relative overflow-hidden">
+                        <div id="skin-emoji" class="text-3xl animate-pulse">👑</div>
+                    </div>
+                    <button id="next-skin-btn" class="bg-blue-600 hover:bg-blue-700 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold active:scale-95 transition">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+                </div>
+                <div id="skin-name" class="text-white font-black text-sm uppercase tracking-widest">Rei Stumble</div>
+            </div>
+
+            <!-- SELETOR DE MAPA -->
+            <div class="bg-slate-900/90 rounded-2xl p-4 border border-purple-500/30 neon-border flex flex-col items-center gap-2">
+                <span class="text-purple-400 font-bold text-xs uppercase tracking-wider">Selecionar Mapa</span>
+                <div class="flex items-center gap-3 w-full justify-between">
+                    <button id="prev-map-btn" class="bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center active:scale-95"><i class="fa-solid fa-chevron-left"></i></button>
+                    <span id="map-name" class="text-white font-black text-base uppercase tracking-wide text-center flex-1">1. Neon Grid</span>
+                    <button id="next-map-btn" class="bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center active:scale-95"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <!-- SELETOR DE DIFICULDADE -->
+            <div class="bg-slate-900/90 rounded-2xl p-4 border border-red-500/30 neon-border flex flex-col items-center gap-2">
+                <span class="text-red-400 font-bold text-xs uppercase tracking-wider">Dificuldade</span>
+                <div class="grid grid-cols-2 gap-2 w-full">
+                    <button id="diff-easy" class="diff-btn py-2 rounded-xl text-xs font-black uppercase bg-slate-800 text-gray-400 border border-slate-700">Fácil</button>
+                    <button id="diff-medium" class="diff-btn py-2 rounded-xl text-xs font-black uppercase bg-amber-500 text-slate-950 border border-amber-400">Média</button>
+                    <button id="diff-hard" class="diff-btn py-2 rounded-xl text-xs font-black uppercase bg-slate-800 text-gray-400 border border-slate-700">Difícil</button>
+                    <button id="diff-impossible" class="diff-btn py-2 rounded-xl text-xs font-black uppercase bg-slate-800 text-gray-400 border border-slate-700">Impossível</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTÃO JOGAR -->
+        <div class="w-full max-w-xs mb-6 flex flex-col gap-2">
+            <button id="play-btn" class="w-full py-4 bg-gradient-to-r from-emerald-400 to-green-600 text-white font-bungee text-2xl rounded-2xl shadow-[0_6px_0_#065f46] hover:translate-y-[2px] active:translate-y-[6px] active:shadow-none transition-all text-center border-b-4 border-emerald-700 uppercase tracking-wide">
+                JOGAR!
+            </button>
+        </div>
+    </div>
+
+    <!-- HUD DO JOGO EM CURSO -->
+    <div id="hud-screen" class="absolute inset-0 pointer-events-none z-10 hidden flex-col justify-between p-4">
+        <div class="flex justify-between items-start w-full">
+            <div class="flex flex-col gap-1 pointer-events-auto">
+                <div class="bg-slate-900/90 text-white px-3 py-1.5 rounded-xl flex items-center gap-3 border border-yellow-500/50">
+                    <span class="text-[10px] text-yellow-400 uppercase font-black">Qualificados:</span>
+                    <span id="qualified-count" class="font-bungee text-lg text-yellow-400">0 / 4</span>
+                </div>
+            </div>
+            <button id="exit-btn" class="pointer-events-auto bg-rose-600 text-white px-3 py-1.5 rounded-xl border-b-4 border-rose-800 text-xs font-bold uppercase active:translate-y-[2px] transition">
+                <i class="fa-solid fa-door-open mr-1"></i> Sair
+            </button>
+        </div>
+
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <h2 id="screen-alert" class="text-5xl md:text-7xl font-bungee text-white text-center drop-shadow-[0_5px_10px_rgba(0,0,0,0.9)] scale-0 transition-transform duration-300">
+                PREPARAR!
+            </h2>
+        </div>
+
+        <div class="flex justify-between items-end w-full h-1/2 mt-auto">
+            <div class="pointer-events-auto relative w-28 h-28 flex items-center justify-center rounded-full bg-slate-900/30 border border-white/10 m-2" id="joystick-container">
+                <div class="absolute w-20 h-20 rounded-full bg-slate-900/40 backdrop-blur-xs flex items-center justify-center border border-white/20">
+                    <div id="joystick-knob" class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 border border-white shadow-lg cursor-pointer"></div>
+                </div>
+            </div>
+
+            <div class="pointer-events-auto flex flex-col gap-3 m-2 items-center">
+                <button id="dash-btn" class="w-14 h-14 rounded-full bg-gradient-to-tr from-orange-400 to-red-500 border-2 border-white text-white flex items-center justify-center shadow-lg active:scale-90 transition-transform">
+                    <i class="fa-solid fa-bolt text-lg"></i>
+                </button>
+                <button id="jump-btn" class="w-16 h-16 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 border-2 border-white text-white flex items-center justify-center shadow-xl active:scale-90 transition-transform">
+                    <i class="fa-solid fa-angles-up text-2xl"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA DE FIM DE CORRIDA -->
+    <div id="end-screen" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-20 bg-black/85 backdrop-blur-md hidden">
+        <div class="w-full max-w-md bg-slate-900 rounded-3xl p-8 border-4 text-center neon-border flex flex-col items-center gap-6" id="end-box">
+            <div id="end-icon-container" class="w-20 h-20 rounded-full flex items-center justify-center text-4xl border-4">👑</div>
+            <h2 id="end-title" class="text-3xl font-bungee text-white uppercase tracking-wide">QUALIFICADO!</h2>
+            <div class="w-full bg-slate-800 p-4 rounded-xl flex flex-col gap-2">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Classificação:</span>
+                    <span id="end-pos" class="text-yellow-400 font-bold">1.º Lugar</span>
+                </div>
+            </div>
+            <div class="w-full flex gap-3">
+                <button id="lobby-btn" class="flex-1 py-3 bg-slate-700 text-white font-bold rounded-xl active:translate-y-[2px] transition">LOBBY</button>
+                <button id="restart-btn" class="flex-1 py-3 bg-yellow-500 text-slate-950 font-bungee text-lg rounded-xl active:translate-y-[2px] transition">DE NOVO</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÕES DE DIFICULDADE ---
+        const DIFFICULTIES = {
+            easy: { obstacleSpeed: 1.0, botSpeed: 4.5, hexTouches: 3, label: "Fácil" },
+            medium: { obstacleSpeed: 2.0, botSpeed: 6.5, hexTouches: 2, label: "Média" },
+            hard: { obstacleSpeed: 3.5, botSpeed: 8.5, hexTouches: 1, label: "Difícil" },
+            impossible: { obstacleSpeed: 5.0, botSpeed: 11.0, hexTouches: 0, label: "Impossível" }
+        };
+        let currentDifficulty = 'medium';
+
+        // --- CONFIGURAÇÕES DE MAPAS ---
+        const MAPS = [
+            { name: "1. Neon Grid", skyColor: 0x0c102b, groundColor: 0x3B82F6, obstacleColor: 0xEC4899 },
+            { name: "2. Lava Run", skyColor: 0x1a0505, groundColor: 0x991b1b, obstacleColor: 0xf97316 },
+            { name: "3. Space Void", skyColor: 0x020210, groundColor: 0x6366f1, obstacleColor: 0x00d2ff }
+        ];
+        let currentMapIndex = 0;
+
+        const SKINS = [
+            { name: "Rei Stumble", emoji: "👑", color: 0xD4AF37, secondary: 0x8B0000, hat: "crown" },
+            { name: "Astronauta", emoji: "👩‍🚀", color: 0xEEEEEE, secondary: 0x00D2FF, hat: "helmet" },
+            { name: "Dino Verde", emoji: "🦖", color: 0x22C55E, secondary: 0xEF4444, hat: "spikes" },
+            { name: "Mago das Runas", emoji: "🧙", color: 0x6366F1, secondary: 0xF59E0B, hat: "wizard" }
+        ];
+        let activeSkinIndex = 0;
+
+        // ESTADOS DO MOTOR
+        const keys = { w: false, a: false, s: false, d: false };
+        let joystickActive = false, joystickTouchId = null, joystickOrigin = { x: 0, y: 0 }, joystickDelta = { x: 0, y: 0 };
+        let isSwipingCamera = false, cameraTouchId = null, touchStartPos = { x: 0, y: 0 }, cameraRotationOffset = 0;
+        let gameActive = false, playerStatus = 'lobby', qualificationGoal = 4, qualifiedCount = 0, totalBots = 11, ranking = [];
+        let scene, camera, renderer, clock, player, bots = [], trackSegments = [], staticMeshes = [], finishingLineZ = -190;
+
+        // DOM ELEMENTS
+        const playBtn = document.getElementById('play-btn');
+        const menuScreen = document.getElementById('menu-screen');
+        const hudScreen = document.getElementById('hud-screen');
+        const endScreen = document.getElementById('end-screen');
+        const exitBtn = document.getElementById('exit-btn');
+        const prevSkinBtn = document.getElementById('prev-skin-btn');
+        const nextSkinBtn = document.getElementById('next-skin-btn');
+        const skinEmoji = document.getElementById('skin-emoji');
+        const skinName = document.getElementById('skin-name');
+        const mapNameText = document.getElementById('map-name');
+        const prevMapBtn = document.getElementById('prev-map-btn');
+        const nextMapBtn = document.getElementById('next-map-btn');
+        const qualifiedCountText = document.getElementById('qualified-count');
+        const screenAlert = document.getElementById('screen-alert');
+        const joystickKnob = document.getElementById('joystick-knob');
+        const joystickContainer = document.getElementById('joystick-container');
+        const jumpBtn = document.getElementById('jump-btn');
+        const dashBtn = document.getElementById('dash-btn');
+        const endBox = document.getElementById('end-box');
+        const endIconContainer = document.getElementById('end-icon-container');
+        const endTitle = document.getElementById('end-title');
+        const endPosText = document.getElementById('end-pos');
+        const lobbyBtn = document.getElementById('lobby-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        window.onload = () => {
+            init3D();
+            setupDifficultySelectors();
+            setupMapSelectors();
+            updateSkinSelection();
+            animateLoop();
+        };
+
+        function setupDifficultySelectors() {
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.onclick = (e) => {
+                    document.querySelectorAll('.diff-btn').forEach(b => {
+                        b.className = "diff-btn py-2 rounded-xl text-xs font-black uppercase bg-slate-800 text-gray-400 border border-slate-700";
+                    });
+                    const id = e.target.id.replace('diff-', '');
+                    currentDifficulty = id;
+                    e.target.className = "diff-btn py-2 rounded-xl text-xs font-black uppercase bg-amber-500 text-slate-950 border border-amber-400";
+                };
+            });
+        }
+
+        function setupMapSelectors() {
+            prevMapBtn.onclick = () => {
+                currentMapIndex = (currentMapIndex - 1 + MAPS.length) % MAPS.length;
+                mapNameText.textContent = MAPS[currentMapIndex].name;
+            };
+            nextMapBtn.onclick = () => {
+                currentMapIndex = (currentMapIndex + 1) % MAPS.length;
+                mapNameText.textContent = MAPS[currentMapIndex].name;
+            };
+        }
+
+        function updateSkinSelection() {
+            skinEmoji.textContent = SKINS[activeSkinIndex].emoji;
+            skinName.textContent = SKINS[activeSkinIndex].name;
+            if (player && player.mesh) { scene.remove(player.mesh); spawnPlayer(); }
+        }
+
+        prevSkinBtn.onclick = () => { activeSkinIndex = (activeSkinIndex - 1 + SKINS.length) % SKINS.length; updateSkinSelection(); };
+        nextSkinBtn.onclick = () => { activeSkinIndex = (activeSkinIndex + 1) % SKINS.length; updateSkinSelection(); };
+
+        function init3D() {
+            clock = new THREE.Clock();
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(MAPS[currentMapIndex].skyColor);
+            scene.fog = new THREE.FogExp2(MAPS[currentMapIndex].skyColor, 0.007);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+
+            document.getElementById('game-container').appendChild(renderer.domElement);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(20, 60, 20);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            spawnPlayer();
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function createPlayerMesh(skinConfig) {
+            const group = new THREE.Group();
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshStandardMaterial({ color: skinConfig.color }));
+            head.position.y = 1.3;
+            group.add(head);
+
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.7, 16), new THREE.MeshStandardMaterial({ color: skinConfig.secondary }));
+            body.position.y = 0.7;
+            group.add(body);
+
+            const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 8), new THREE.MeshStandardMaterial({ color: skinConfig.color }));
+            legL.position.set(-0.18, 0.15, 0);
+            const legR = legL.clone(); legR.position.x = 0.18;
+            group.add(legL); group.add(legR);
+
+            const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.4, 8), new THREE.MeshStandardMaterial({ color: skinConfig.color }));
+            armL.position.set(-0.5, 0.7, 0);
+            const armR = armL.clone(); armR.position.x = 0.5;
+            group.add(armL); group.add(armR);
+
+            group.userData = { legs: [legL, legR], arms: [armL, armR], bobTime: 0 };
+            return group;
+        }
+
+        function spawnPlayer() {
+            player = { mesh: createPlayerMesh(SKINS[activeSkinIndex]), velocity: new THREE.Vector3(), onGround: true, doubleJumpAvailable: true, isDashing: false, dashTimer: 0, speed: 7, jumpForce: 12.5, isKnockedOut: false, koTimer: 0, radius: 0.4, respawning: false };
+            player.mesh.position.set(0, 1.5, 10);
+            scene.add(player.mesh);
+        }
+
+        function clearEntireTrack() {
+            trackSegments.forEach(seg => { if(seg.mesh) scene.remove(seg.mesh); if(seg.baseMesh) scene.remove(seg.baseMesh); });
+            staticMeshes.forEach(m => scene.remove(m));
+            trackSegments = [];
+            staticMeshes = [];
+        }
+
+        function buildCurrentMap() {
+            clearEntireTrack();
+            const mapConfig = MAPS[currentMapIndex];
+            scene.background = new THREE.Color(mapConfig.skyColor);
+            scene.fog.color.setHex(mapConfig.skyColor);
+
+            // 1. Partida
+            createPlatform(0, -0.5, 0, 14, 1, 30, mapConfig.groundColor);
+            
+            // 2. Spinner
+            createPlatform(0, -0.5, -30, 14, 1, 30, mapConfig.groundColor);
+            const spinnerGroup = new THREE.Group(); spinnerGroup.position.set(0, 0.2, -30);
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(11, 0.6, 0.4), new THREE.MeshStandardMaterial({ color: mapConfig.obstacleColor }));
+            spinnerGroup.add(blade); scene.add(spinnerGroup);
+            trackSegments.push({ type: 'spinner', mesh: spinnerGroup, rotationSpeed: DIFFICULTIES[currentDifficulty].obstacleSpeed * 1.2, radius: 5, center: new THREE.Vector3(0, 0.2, -30) });
+
+            // 3. Pêndulos
+            createPlatform(0, -0.5, -65, 16, 1, 40, mapConfig.groundColor);
+            [-55, -70].forEach((z, idx) => {
+                const rodGroup = new THREE.Group(); rodGroup.position.set(0, 6, z);
+                const ball = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshStandardMaterial({ color: mapConfig.obstacleColor }));
+                ball.position.y = -5.0; rodGroup.add(ball); scene.add(rodGroup);
+                trackSegments.push({ type: 'pendulum', mesh: rodGroup, baseMesh: ball, speed: DIFFICULTIES[currentDifficulty].obstacleSpeed * 0.9, phase: idx * Math.PI/2, radius: 1.4, parentPos: new THREE.Vector3(0, 6, z) });
+            });
+
+            // 4. Rolos
+            createPlatform(0, -0.5, -105, 14, 1, 40, mapConfig.groundColor);
+            const roller = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 12, 16), new THREE.MeshStandardMaterial({ color: mapConfig.obstacleColor }));
+            roller.position.set(0, 1.0, -105); roller.rotation.z = Math.PI/2; scene.add(roller);
+            trackSegments.push({ type: 'roller', mesh: roller, rotationSpeed: DIFFICULTIES[currentDifficulty].obstacleSpeed * 0.7, radius: 2.1, width: 11.5, zPos: -105 });
+
+            // 5. Plataforma Final de Hexágonos com Vários Toques Ajustados pela Dificuldade
+            const hexZStart = -135, hexRows = 6, hexCols = 4, hexSize = 2.4;
+            const configTouches = DIFFICULTIES[currentDifficulty].hexTouches;
+
+            for (let r = 0; r < hexRows; r++) {
+                for (let c = 0; c < hexCols; c++) {
+                    const x = (c - (hexCols - 1) / 2) * (hexSize * 1.3) + (r % 2 === 0 ? hexSize * 0.65 : 0);
+                    const z = hexZStart - (r * hexSize * 1.1);
+                    const tile = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 6), new THREE.MeshStandardMaterial({ color: 0xF43F5E }));
+                    tile.position.set(x, 0, z); scene.add(tile);
+                    
+                    trackSegments.push({
+                        type: 'hexTile',
+                        mesh: tile,
+                        touched: false,
+                        touchesRemaining: configTouches, 
+                        touchCooldown: 0,
+                        fallTimer: 0,
+                        respawnTimer: 0,
+                        originalColor: 0xF43F5E,
+                        bbox: new THREE.Box3().setFromObject(tile)
+                    });
+                }
+            }
+
+            // 6. Meta
+            createPlatform(0, -0.5, -175, 14, 1, 30, 0x1e293b);
+            trackSegments.push({ type: 'boundary', leftX: -7.5, rightX: 7.5 });
+        }
+
+        function createPlatform(x, y, z, w, h, d, color) {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: color }));
+            mesh.position.set(x, y, z); mesh.receiveShadow = true; scene.add(mesh);
+            trackSegments.push({ type: 'ground', mesh: mesh, halfWidth: w/2, halfDepth: d/2, xPos: x, zPos: z, yPos: y + h/2 });
+        }
+
+        // CONTROLOS
+        window.addEventListener('keydown', e => {
+            if(e.key==='w'||e.key==='ArrowUp') keys.w=true; if(e.key==='s'||e.key==='ArrowDown') keys.s=true;
+            if(e.key==='a'||e.key==='ArrowLeft') keys.a=true; if(e.key==='d'||e.key==='ArrowRight') keys.d=true;
+            if(e.key===' ') triggerJump();
+        });
+        window.addEventListener('keyup', e => {
+            if(e.key==='w'||e.key==='ArrowUp') keys.w=false; if(e.key==='s'||e.key==='ArrowDown') keys.s=false;
+            if(e.key==='a'||e.key==='ArrowLeft') keys.a=false; if(e.key==='d'||e.key==='ArrowRight') keys.d=false;
+        });
+
+        joystickContainer.addEventListener('touchstart', e => {
+            e.preventDefault(); const touch = e.changedTouches[0]; joystickTouchId = touch.identifier; joystickActive = true;
+            const rect = joystickContainer.getBoundingClientRect(); joystickOrigin = { x: rect.left+rect.width/2, y: rect.top+rect.height/2 };
+        });
+        window.addEventListener('touchmove', e => {
+            if(joystickActive) {
+                for(let t of e.touches) if(t.identifier===joystickTouchId) {
+                    let dx = t.clientX - joystickOrigin.x, dy = t.clientY - joystickOrigin.y, dist = Math.min(Math.sqrt(dx*dx+dy*dy), 40);
+                    let angle = Math.atan2(dy, dx); joystickDelta = { x: (Math.cos(angle)*dist)/40, y: (Math.sin(angle)*dist)/40 };
+                    joystickKnob.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`;
+                }
+            }
+        });
+        window.addEventListener('touchend', () => { joystickActive = false; joystickTouchId = null; joystickKnob.style.transform = 'none'; joystickDelta = {x:0, y:0}; });
+
+        jumpBtn.onclick = triggerJump; dashBtn.onclick = triggerDash;
+
+        function triggerJump() { if(!player.onGround || player.isKnockedOut) return; player.velocity.y = player.jumpForce; player.onGround = false; }
+        function triggerDash() { if(player.isKnockedOut || player.isDashing) return; player.isDashing = true; player.dashTimer = 0.3; player.velocity.z = -14; }
+
+        function updatePhysics(delta) {
+            updateEntity(player, delta, true);
+            if(gameActive) bots.forEach(b => { updateBotAI(b, delta); updateEntity(b, delta, false); });
+            updateObstacles(delta);
+            checkLimboRespawn(player); bots.forEach(checkLimboRespawn);
+            if(gameActive) checkFinishingLine();
+        }
+
+        function updateEntity(entity, delta, isPlayer) {
+            if(entity.isKnockedOut) {
+                entity.koTimer -= delta; if(entity.koTimer<=0) entity.isKnockedOut = false;
+                entity.velocity.y -= 28*delta; entity.mesh.position.addScaledVector(entity.velocity, delta);
+                resolveCollisions(entity); return;
+            }
+            let mx = 0, mz = 0;
+            if(isPlayer) {
+                if(joystickActive) { mx = joystickDelta.x; mz = joystickDelta.y; }
+                else { if(keys.w) mz = -1; if(keys.s) mz = 1; if(keys.a) mx = -1; if(keys.d) mx = 1; }
+            } else { mx = (entity.ai.targetX - entity.mesh.position.x)*0.2; mz = -1; }
+
+            if(!entity.isDashing) { entity.velocity.x = mx * entity.speed; entity.velocity.z = mz * entity.speed; }
+            else { entity.dashTimer -= delta; if(entity.dashTimer<=0) entity.isDashing = false; }
+
+            entity.velocity.y -= 30 * delta;
+            entity.mesh.position.addScaledVector(entity.velocity, delta);
+            if(Math.abs(mx)>0.05 || Math.abs(mz)>0.05) entity.mesh.rotation.y = Math.atan2(mx, mz);
+            resolveCollisions(entity);
+        }
+
+        function updateBotAI(bot, delta) {
+            bot.ai.decisionTimer -= delta;
+            if(bot.ai.decisionTimer<=0) {
+                bot.ai.decisionTimer = 0.6 + Math.random();
+                bot.ai.targetX = (Math.random() - 0.5) * 8;
+            }
+        }
+
+        function resolveCollisions(entity) {
+            let onAnyGround = false;
+            const ex = entity.mesh.position.x, ey = entity.mesh.position.y, ez = entity.mesh.position.z;
+
+            for(let seg of trackSegments) {
+                if(seg.type === 'ground') {
+                    if(ex >= seg.xPos - seg.halfWidth && ex <= seg.xPos + seg.halfWidth && ez >= seg.zPos - seg.halfDepth && ez <= seg.zPos + seg.halfDepth) {
+                        if(ey >= seg.yPos - 0.2 && ey <= seg.yPos + 0.5 && entity.velocity.y <= 0) {
+                            entity.mesh.position.y = seg.yPos; entity.velocity.y = 0; entity.onGround = true; onAnyGround = true;
+                        }
+                    }
+                }
+                if(seg.type === 'boundary') {
+                    if(entity.mesh.position.x < seg.leftX) entity.mesh.position.x = seg.leftX;
+                    if(entity.mesh.position.x > seg.rightX) entity.mesh.position.x = seg.rightX;
+                }
+                
+                // SISTEMA DE TOQUES DOS BLOCOS DINÂMICOS CONFORME A DIFICULDADE
+                if(seg.type === 'hexTile' && !seg.touched) {
+                    let dXZ = Math.sqrt(Math.pow(ex - seg.mesh.position.x,2) + Math.pow(ez - seg.mesh.position.z,2));
+                    if(dXZ < 1.1 && ey >= seg.mesh.position.y - 0.1 && ey <= seg.mesh.position.y + 0.4 && entity.velocity.y <= 0) {
+                        entity.mesh.position.y = seg.mesh.position.y + 0.2; entity.velocity.y = 0; entity.onGround = true; onAnyGround = true;
+
+                        if(seg.touchCooldown <= 0) {
+                            seg.touchCooldown = 0.6;
+                            
+                            if(seg.touchesRemaining === 0) { 
+                                // Se for 0 (Modo Impossível), cai imediatamente no primeiro milissegundo!
+                                seg.touched = true;
+                                seg.mesh.material.color.setHex(0x1e293b);
+                            } else {
+                                seg.touchesRemaining--;
+                                if(seg.touchesRemaining === 2) seg.mesh.material.color.setHex(0xFBBF24); // Amarelo
+                                if(seg.touchesRemaining === 1) seg.mesh.material.color.setHex(0xF97316); // Laranja
+                                if(seg.touchesRemaining <= 0) {
+                                    seg.touched = true;
+                                    seg.mesh.material.color.setHex(0x1e293b); // Carvão
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if(!onAnyGround && ey > 0.1) entity.onGround = false;
+        }
+
+        function updateObstacles(delta) {
+            const time = clock.getElapsedTime();
+            trackSegments.forEach(seg => {
+                if(seg.type==='spinner') { seg.mesh.rotation.y += seg.rotationSpeed*delta; if(player.mesh.position.distanceTo(seg.center)<seg.radius) knockOut(player); }
+                if(seg.type==='pendulum') {
+                    seg.mesh.rotation.z = Math.sin(time*seg.speed + seg.phase)*1.3;
+                    let bPos = new THREE.Vector3(); seg.baseMesh.getWorldPosition(bPos);
+                    if(player.mesh.position.distanceTo(bPos)<seg.radius) knockOut(player);
+                }
+                if(seg.type==='roller') {
+                    seg.mesh.rotation.x += seg.rotationSpeed * delta;
+                    if(Math.abs(player.mesh.position.z - seg.zPos) < seg.radius && Math.abs(player.mesh.position.x) < seg.width/2 && player.mesh.position.y < 2) knockOut(player);
+                }
+                if(seg.type === 'hexTile') {
+                    if(seg.touchCooldown > 0) seg.touchCooldown -= delta;
+                    if(seg.touched) {
+                        seg.fallTimer += delta;
+                        if(seg.fallTimer > 0.3) seg.mesh.position.y -= 20 * delta;
+                        if(seg.fallTimer > 2.5) {
+                            seg.mesh.position.set(999, -999, 999); seg.touched = false;
+                            seg.touchesRemaining = DIFFICULTIES[currentDifficulty].hexTouches;
+                            seg.respawnTimer = 3.5;
+                        }
+                    } else if(seg.respawnTimer > 0) {
+                        seg.respawnTimer -= delta;
+                        if(seg.respawnTimer<=0) {
+                            let center = seg.bbox.getCenter(new THREE.Vector3());
+                            seg.mesh.position.set(center.x, 0, center.z); seg.mesh.material.color.setHex(seg.originalColor);
+                        }
+                    }
+                }
+            });
+        }
+
+        function knockOut(entity) { if(entity.isKnockedOut || entity.respawning) return; entity.isKnockedOut = true; entity.koTimer = 0.8; entity.velocity.set((Math.random()-0.5)*10, 6, 8); }
+
+        function checkLimboRespawn(entity) {
+            if(entity.mesh.position.y < -4 && !entity.respawning) {
+                entity.respawning = true;
+                setTimeout(() => {
+                    let rz = 10; if(entity.mesh.position.z < -20) rz = -10; if(entity.mesh.position.z < -85) rz = -80;
+                    entity.mesh.position.set((Math.random()-0.5)*5, 4, rz); entity.velocity.set(0,0,0);
+                    entity.isKnockedOut = false; entity.respawning = false;
+                }, 300);
+            }
+        }
+
+        function checkFinishingLine() {
+            if(playerStatus==='running' && player.mesh.position.z <= finishingLineZ) { playerStatus='qualified'; qualifiedCount++; endGame(true); }
+            bots.forEach(b => { if(b.status==='running' && b.mesh.position.z <= finishingLineZ) { b.status='qualified'; qualifiedCount++; } });
+            qualifiedCountText.textContent = `${qualifiedCount} / ${qualificationGoal}`;
+            if(qualifiedCount>=qualificationGoal && playerStatus==='running') { playerStatus='eliminated'; endGame(false); }
+        }
+
+        function spawnBots() {
+            bots.forEach(b => scene.remove(b.mesh)); bots = [];
+            const botSpd = DIFFICULTIES[currentDifficulty].botSpeed;
+            for(let i=0; i<totalBots; i++) {
+                let b = { mesh: createPlayerMesh(SKINS[i%SKINS.length]), velocity: new THREE.Vector3(), onGround:true, speed: botSpd + (Math.random()-0.5), jumpForce:11, isKnockedOut:false, koTimer:0, radius:0.4, ai:{ targetX:0, decisionTimer:0 }, status:'running' };
+                b.mesh.position.set((Math.random()-0.5)*10, 1.5, 4 - Math.floor(i/3)*2);
+                scene.add(b.mesh); bots.push(b);
+            }
+        }
+
+        playBtn.onclick = () => {
+            menuScreen.classList.add('hidden'); hudScreen.classList.remove('hidden'); endScreen.classList.add('hidden');
+            buildCurrentMap();
+            player.mesh.position.set(0, 1.5, 10); player.velocity.set(0,0,0); player.isKnockedOut = false;
+            spawnBots();
+            qualifiedCount = 0; playerStatus = 'running'; gameActive = true;
+            qualifiedCountText.textContent = `0 / ${qualificationGoal}`;
+        };
+
+        exitBtn.onclick = () => { gameActive = false; playerStatus = 'lobby'; hudScreen.classList.add('hidden'); menuScreen.classList.remove('hidden'); };
+        lobbyBtn.onclick = () => { endScreen.classList.add('hidden'); menuScreen.classList.remove('hidden'); };
+        restartBtn.onclick = () => { playBtn.click(); };
+
+        function endGame(isWinner) {
+            gameActive = false; hudScreen.classList.add('hidden'); endScreen.classList.remove('hidden');
+            if(isWinner) { endTitle.textContent = "QUALIFICADO!"; endPosText.textContent = "Vitória!"; }
+            else { endTitle.textContent = "ELIMINADO!"; endPosText.textContent = "Derrota!"; }
+        }
+
+        function animateLoop() {
+            requestAnimationFrame(animateLoop);
+            const delta = Math.min(clock.getDelta(), 0.1);
+            updatePhysics(delta);
+            if(player) {
+                camera.position.set(player.mesh.position.x, player.mesh.position.y + 4, player.mesh.position.z + 7);
+                camera.lookAt(player.mesh.position.clone().add(new THREE.Vector3(0,1,0)));
+            }
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
